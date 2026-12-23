@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Leads | Essênci.a.</title>
+  <style>
+    :root { --gold:#C9A96E; --bg:#121211; --card:#1b1b19; --line:#2e2d29; --txt:#ece8df; --mut:#a49f93; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:15px; line-height:1.45; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line); }
+    header h1 { font-size:1rem; font-weight:500; letter-spacing:.14em; text-transform:uppercase; margin:0; color:var(--gold); }
+    button, .btn { font:inherit; cursor:pointer; border:1px solid var(--gold); background:transparent; color:var(--gold); padding:8px 14px; border-radius:2px; text-decoration:none; display:inline-block; }
+    button:hover, .btn:hover { background:var(--gold); color:#1a1a18; }
+    button.solid { background:var(--gold); color:#1a1a18; }
+    button.fraco { border-color:var(--line); color:var(--mut); }
+    input, select, textarea { font:inherit; background:#0e0e0d; color:var(--txt); border:1px solid var(--line); padding:9px 11px; border-radius:2px; }
+    #login { max-width:340px; margin:14vh auto; padding:0 20px; text-align:center; }
+    #login h2 { font-weight:400; letter-spacing:.12em; text-transform:uppercase; font-size:1.1rem; margin-bottom:20px; }
+    #login input { width:100%; margin-bottom:12px; }
+    #login button { width:100%; }
+    .erro { color:#e08a7a; min-height:1.3em; font-size:.9rem; }
+    main { max-width:960px; margin:0 auto; padding:18px 16px 60px; }
+    .barra { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+    .barra input { flex:1 1 200px; }
+    .resumo { color:var(--mut); font-size:.88rem; margin-bottom:14px; }
+    .lead { background:var(--card); border:1px solid var(--line); border-left:3px solid var(--line); padding:14px 16px; margin-bottom:10px; }
+    .lead.novo { border-left-color:var(--gold); }
+    .lead .topo { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; }
+    .lead .nome { font-weight:600; font-size:1.05rem; }
+    .lead .quando { color:var(--mut); font-size:.85rem; }
+    .lead .dados { color:var(--mut); margin:4px 0; font-size:.92rem; word-break:break-word; }
+    .lead .msg { margin:8px 0; padding:8px 10px; background:#0e0e0d; border:1px solid var(--line); white-space:pre-wrap; word-break:break-word; }
+    .lead .acoes { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+    .lead .acoes select { padding:7px 9px; }
+    .lead textarea { width:100%; margin-top:8px; min-height:48px; }
+    .tag { font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; border:1px solid var(--line); padding:2px 7px; color:var(--mut); }
+    .vazio { text-align:center; color:var(--mut); padding:40px 0; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+
+<section id="login" class="hidden">
+  <h2>Painel de leads</h2>
+  <form id="formLogin" autocomplete="on">
+    <input type="password" id="senha" name="password" placeholder="Senha" autocomplete="current-password" required>
+    <button type="submit" class="solid">Entrar</button>
+    <p class="erro" id="erroLogin"></p>
+  </form>
+</section>
+
+<section id="painel" class="hidden">
+  <header>
+    <h1>Leads · Essênci.a.</h1>
+    <button id="sair" class="fraco">Sair</button>
+  </header>
+  <main>
+    <div class="barra">
+      <input type="search" id="busca" placeholder="Buscar por nome, telefone ou e-mail">
+      <select id="filtro">
+        <option value="">Todos</option>
+        <option value="novo">Novos</option>
+        <option value="contatado">Contatados</option>
+        <option value="agendado">Agendados</option>
+        <option value="descartado">Descartados</option>
+      </select>
+      <button id="atualizar">Atualizar</button>
+    </div>
+    <div class="resumo" id="resumo"></div>
+    <div id="lista"></div>
+  </main>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NOMES = { novo:'Novo', contatado:'Contatado', agendado:'Agendado', descartado:'Descartado' };
+
+  function mostrar(qual) {
+    $('login').classList.toggle('hidden', qual !== 'login');
+    $('painel').classList.toggle('hidden', qual !== 'painel');
+  }
+
+  function api(metodo, url, corpo) {
+    return fetch(url, {
+      method: metodo,
+      headers: corpo ? { 'Content-Type': 'application/json' } : {},
+      body: corpo ? JSON.stringify(corpo) : undefined,
+      credentials: 'same-origin'
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; });
+    });
+  }
+
+  function fmtTelefone(t) {
+    var d = String(t || '').replace(/\D/g, '');
+    if (d.indexOf('55') === 0) d = d.slice(2);
+    if (d.length === 11) return '(' + d.slice(0,2) + ') ' + d.slice(2,7) + '-' + d.slice(7);
+    if (d.length === 10) return '(' + d.slice(0,2) + ') ' + d.slice(2,6) + '-' + d.slice(6);
+    return t;
+  }
+
+  function fmtData(iso) {
+    var d = new Date(iso);
+    return d.toLocaleString('pt-BR', { timeZone:'America/Sao_Paulo', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  }
+
+  function el(tag, cls, texto) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+
+  function linkWhats(lead) {
+    var primeiro = String(lead.nome || '').trim().split(/\s+/)[0] || '';
+    var texto = 'Olá, ' + primeiro + '! Aqui é da Clínica Essênci.a. Recebemos seu contato pelo site e vamos te ajudar a agendar sua avaliação. Qual o melhor dia e horário para você?';
+    return 'https://wa.me/' + String(lead.telefone).replace(/\D/g, '') + '?text=' + encodeURIComponent(texto);
+  }
+
+  function cartao(lead) {
+    var c = el('div', 'lead ' + lead.status);
+    var topo = el('div', 'topo');
+    topo.appendChild(el('span', 'nome', lead.nome));
+    topo.appendChild(el('span', 'quando', fmtData(lead.created_at)));
+    c.appendChild(topo);
+
+    var dados = [fmtTelefone(lead.telefone)];
+    if (lead.email) dados.push(lead.email);
+    c.appendChild(el('div', 'dados', dados.join(' · ')));
+
+    var origem = [lead.origem, lead.utm_medium, lead.utm_campaign].filter(Boolean).join(' / ');
+    if (origem) c.appendChild(el('div', 'dados', 'Origem: ' + origem));
+    if (lead.mensagem) c.appendChild(el('div', 'msg', lead.mensagem));
+
+    var acoes = el('div', 'acoes');
+    var wa = el('a', 'btn', 'Chamar no WhatsApp');
+    wa.href = linkWhats(lead);
+    wa.target = '_blank';
+    wa.rel = 'noopener noreferrer';
+    wa.addEventListener('click', function () {
+      if (lead.status === 'novo') {
+        api('PATCH', '/api/admin/leads', { id: lead.id, status: 'contatado' }).then(function () { carregar(); });
+      }
+    });
+    acoes.appendChild(wa);
+
+    var sel = el('select');
+    Object.keys(NOMES).forEach(function (k) {
+      var o = el('option', '', NOMES[k]);
+      o.value = k;
+      if (k === lead.status) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () {
+      api('PATCH', '/api/admin/leads', { id: lead.id, status: sel.value }).then(carregar);
+    });
+    acoes.appendChild(sel);
+
+    var apagar = el('button', 'fraco', 'Apagar');
+    apagar.addEventListener('click', function () {
+      if (confirm('Apagar este lead de forma definitiva? Não dá para desfazer.')) {
+        api('DELETE', '/api/admin/leads?id=' + encodeURIComponent(lead.id)).then(carregar);
+      }
+    });
+    acoes.appendChild(apagar);
+    c.appendChild(acoes);
+
+    var nota = el('textarea');
+    nota.placeholder = 'Anotação (salva ao sair do campo)';
+    nota.value = lead.anotacao || '';
+    nota.addEventListener('blur', function () {
+      if ((nota.value || '') !== (lead.anotacao || '')) {
+        api('PATCH', '/api/admin/leads', { id: lead.id, anotacao: nota.value });
+        lead.anotacao = nota.value;
+      }
+    });
+    c.appendChild(nota);
+    return c;
+  }
+
+  function carregar() {
+    var q = $('busca').value.trim();
+    var s = $('filtro').value;
+    var url = '/api/admin/leads?status=' + encodeURIComponent(s) + '&q=' + encodeURIComponent(q);
+    return api('GET', url).then(function (r) {
+      if (r._status === 401) { mostrar('login'); return; }
+      mostrar('painel');
+      var lista = $('lista');
+      lista.textContent = '';
+      var leads = r.leads || [];
+      var total = 0, partes = [];
+      (r.resumo || []).forEach(function (x) { total += x.n; partes.push((NOMES[x.status] || x.status) + ': ' + x.n); });
+      $('resumo').textContent = total + ' leads no total' + (partes.length ? ' (' + partes.join(' · ') + ')' : '');
+      if (!leads.length) { lista.appendChild(el('div', 'vazio', 'Nenhum lead por aqui ainda.')); return; }
+      leads.forEach(function (l) { lista.appendChild(cartao(l)); });
+    });
+  }
+
+  $('formLogin').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('erroLogin').textContent = '';
+    api('POST', '/api/admin/login', { senha: $('senha').value }).then(function (r) {
+      if (r.ok) { $('senha').value = ''; carregar(); return; }
+      var m = r._status === 429 ? 'Muitas tentativas. Espere alguns minutos.' :
+              r._status === 503 ? 'Senha ainda não configurada no servidor.' : 'Senha incorreta.';
+      $('erroLogin').textContent = m;
+    });
+  });
+  $('sair').addEventListener('click', function () { api('POST', '/api/admin/logout', {}).then(function () { mostrar('login'); }); });
+  $('atualizar').addEventListener('click', carregar);
+  $('filtro').addEventListener('change', carregar);
+  var t = null;
+  $('busca').addEventListener('input', function () { clearTimeout(t); t = setTimeout(carregar, 350); });
+
+  carregar();
+})();
+</script>
+</body>
+</html>

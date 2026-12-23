@@ -1,0 +1,10 @@
+{
+  "name": "essencia-site",
+  "private": true,
+  "type": "module",
+  "description": "Site da Clinica Essenc.I.A. Estatico, com funcoes Vercel em /api para o formulario e o painel de leads.",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}
