@@ -1,5 +1,6 @@
 // POST /api/lead : recebe o formulario do site e grava o lead no Postgres (Neon).
 import { getSql, garantirTabelas, ipDe, hashIp, json, corpoJson, origemPermitida, limpa } from './_lib.js';
+import { enviarMeta } from './_meta.js';
 
 const LIMITE_POR_HORA = 5;
 
@@ -43,6 +44,7 @@ export default async function handler(req, res) {
       VALUES (${nome}, ${telefone}, ${email || null}, ${mensagem || null},
               ${limpa(b.origem, 200) || null}, ${limpa(b.utm_medium, 200) || null}, ${limpa(b.utm_campaign, 200) || null},
               ${limpa(b.utm_content, 200) || null}, ${limpa(b.utm_term, 200) || null}, ${limpa(b.pagina, 300) || null}, ${ip})`;
+    await enviarMeta(req, 'Lead', b.meta); // nunca lanca erro: o lead ja esta gravado
     return json(res, 200, { ok: true });
   } catch (e) {
     console.error('lead: falha ao gravar', e && e.message);
