@@ -1,6 +1,6 @@
 # Essênci.a. — Ortodontia e Estética Digital (texto completo do site)
 
-> Clínica odontológica particular no Ipiranga, São Paulo (SP). Rua Bom Pastor, 2224, conjunto 1107, CEP 04203-002. WhatsApp (11) 91899-3977. Segunda a sexta, 09h às 18h.
+> Clínica odontológica particular no Ipiranga, São Paulo (SP). Rua Bom Pastor, 2224, conjunto 1107, CEP 04203-002. WhatsApp (11) 91899-3977. Segunda a sexta, 09h às 18h. Sábado, 09h às 12h.
 
 ## Início
 
@@ -163,6 +163,8 @@ Quinta
 09h–18h
 Sexta
 09h–18h
+Sábado
+09h–12h
 Redes Sociais
 
 ## Como nos encontrar
